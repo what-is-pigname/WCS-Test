@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+packages/
+*.user
+*.suo
+*.cache
+RuntimeData/Data/
+RuntimeData/Logs/
+*.db
+*.db-wal
+*.db-shm
+*.jsonl
+*.log

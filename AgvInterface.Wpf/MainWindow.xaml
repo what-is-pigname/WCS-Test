@@ -1,0 +1,870 @@
+<Window x:Class="AgvInterface.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:core="clr-namespace:AgvInterface.Core;assembly=AgvInterface.Core"
+        Title="AGV Control &amp; PLC-RCS2000 Interface"
+        Icon="Assets/app.ico"
+        Height="880"
+        Width="1440"
+        MinHeight="720"
+        MinWidth="1180"
+        WindowStartupLocation="CenterScreen"
+        Background="#F3F5F8"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style x:Key="CardBorder" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#D8DFE8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="10"/>
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#1B2A4A"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+
+        <Style x:Key="ActionBtn" TargetType="Button">
+            <Setter Property="Padding" Value="11,5"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style x:Key="SecondaryBtn" TargetType="Button">
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Background" Value="#E2E8F0"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style x:Key="DangerBtn" TargetType="Button">
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Background" Value="#DC2626"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style x:Key="CycleStepBlockBtnStyle" TargetType="Button">
+            <Setter Property="Padding" Value="11,7"/>
+            <Setter Property="Margin" Value="0,0,6,4"/>
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="BorderBrush" Value="#334155"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter Property="Background" Value="#2563EB"/>
+                    <Setter Property="BorderBrush" Value="#60A5FA"/>
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsFault}" Value="True">
+                    <Setter Property="Background" Value="#DC2626"/>
+                    <Setter Property="BorderBrush" Value="#FCA5A5"/>
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsBlinking}" Value="True">
+                    <Setter Property="Background" Value="#D97706"/>
+                    <Setter Property="BorderBrush" Value="#FDE047"/>
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard x:Name="BlinkActionBoard">
+                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1.0" To="0.35" Duration="0:0:0.45"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="BlinkActionBoard"/>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="YellowPlcReadyCellStyle" TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsPlcReadyTimeoutWarning}" Value="True">
+                    <Setter Property="Background" Value="#FDE047"/>
+                    <Setter Property="Foreground" Value="#78350F"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard x:Name="BlinkPlcReadyCell">
+                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1.0" To="0.35" Duration="0:0:0.45"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="BlinkPlcReadyCell"/>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="YellowPlcCompletedCellStyle" TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsPlcCompletedTimeoutWarning}" Value="True">
+                    <Setter Property="Background" Value="#FDE047"/>
+                    <Setter Property="Foreground" Value="#78350F"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard x:Name="BlinkPlcCompCell">
+                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1.0" To="0.35" Duration="0:0:0.45"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="BlinkPlcCompCell"/>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="YellowAgvCellStyle" TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAgvTimeoutWarning}" Value="True">
+                    <Setter Property="Background" Value="#FDE047"/>
+                    <Setter Property="Foreground" Value="#78350F"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard x:Name="BlinkAgvCell">
+                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1.0" To="0.35" Duration="0:0:0.45"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="BlinkAgvCell"/>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- TOP HEADER: Title + 4 Live System Badges + Quick Controls -->
+        <Border DockPanel.Dock="Top" Background="#0F172A" Padding="14,9">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="AGV CONTROL INTERFACE" FontSize="17" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+                    <!-- PLC X/2 -->
+                    <Border CornerRadius="4" Padding="9,3" Margin="0,0,8,0">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#475569"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAnyPlcConnected}" Value="True">
+                                        <Setter Property="Background" Value="#D97706"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsAllPlcConnected}" Value="True">
+                                        <Setter Property="Background" Value="#16A34A"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding PlcConnectedSummary}" Foreground="White" FontWeight="Bold" FontSize="12"/>
+                    </Border>
+
+                    <!-- RCS Connected / Disconnected / SIM + Ping Button -->
+                    <Border CornerRadius="4" Padding="9,3" Margin="0,0,4,0">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#475569"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRcsHeaderConnected}" Value="True">
+                                        <Setter Property="Background" Value="#16A34A"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding RcsHeaderSummary}" Foreground="White" FontWeight="Bold" FontSize="12"/>
+                    </Border>
+                    <Button Content="Ping" Command="{Binding PingRcsCommand}" Margin="0,0,8,0" Padding="7,2"
+                            Background="#334155" Foreground="White" BorderThickness="0" FontSize="11" FontWeight="SemiBold"
+                            ToolTip="Kiểm tra kết nối RCS"/>
+
+                    <!-- AGV Count on Map -->
+                    <Border Background="#1E293B" CornerRadius="4" Padding="9,3" Margin="0,0,8,0">
+                        <TextBlock Text="{Binding AgvCountSummary}" Foreground="#93C5FD" FontWeight="Bold" FontSize="12"/>
+                    </Border>
+
+                    <!-- Callback ON/OFF (Clickable Toggle) -->
+                    <Button Command="{Binding ToggleCallbackCommand}" Padding="9,3" BorderThickness="0"
+                            ToolTip="Bật / Tắt Callback Listener">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Background" Value="#475569"/>
+                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                                <Setter Property="FontSize" Value="12"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCallbackOn}" Value="True">
+                                        <Setter Property="Background" Value="#16A34A"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <TextBlock Text="{Binding CallbackHeaderSummary}"/>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Start System" Style="{StaticResource ActionBtn}" Command="{Binding StartSystemCommand}"/>
+                    <Button Content="Stop" Style="{StaticResource SecondaryBtn}" Command="{Binding StopPollingAllCommand}"/>
+                </StackPanel>
+
+                <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,0" CornerRadius="4" Padding="10,4">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="#1E3A8A"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsRealMode}" Value="True">
+                                    <Setter Property="Background" Value="#991B1B"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" CornerRadius="4" Padding="8,2" Margin="10,0,0,0">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="#B45309"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAutoReady}" Value="True">
+                                            <Setter Property="Background" Value="#15803D"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding AutoReadinessSummary}" Foreground="White" FontSize="11.5" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="{Binding ModeSafetyBanner}" Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- BOTTOM FOOTER: Status + Mode Selectors + SQLite Status on Bottom-Right -->
+        <Border DockPanel.Dock="Bottom" Background="#E2E8F0" BorderBrush="#CBD5E1" BorderThickness="0,1,0,0" Padding="12,5">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Mode:" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,4,0"/>
+                    <ComboBox Width="105" ItemsSource="{Binding OperationModes}" SelectedItem="{Binding SelectedOperationMode}" Margin="0,0,10,0"/>
+                    <TextBlock Text="Trigger:" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,4,0"/>
+                    <ComboBox Width="90" ItemsSource="{Binding TriggerModes}" SelectedItem="{Binding SelectedTriggerMode}" Margin="0,0,12,0"/>
+                    <TextBlock VerticalAlignment="Center" Foreground="#166534" FontWeight="Bold" FontSize="11.5"
+                               Text="{Binding SqliteIntegrityStatus, StringFormat=SQLite: {0}}"/>
+                </StackPanel>
+                <Border CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StatusMessage, NotifyOnTargetUpdated=True}" VerticalAlignment="Center" Foreground="#0F172A" FontSize="12" FontWeight="Medium">
+                        <TextBlock.Triggers>
+                            <EventTrigger RoutedEvent="Binding.TargetUpdated">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <ColorAnimationUsingKeyFrames Storyboard.TargetProperty="(TextBlock.Background).(SolidColorBrush.Color)">
+                                            <DiscreteColorKeyFrame KeyTime="0:0:0" Value="#FDE047"/>
+                                            <DiscreteColorKeyFrame KeyTime="0:0:0.25" Value="#FEF9C3"/>
+                                            <DiscreteColorKeyFrame KeyTime="0:0:0.5" Value="#FDE047"/>
+                                            <DiscreteColorKeyFrame KeyTime="0:0:0.75" Value="#FEF9C3"/>
+                                            <LinearColorKeyFrame KeyTime="0:0:1.2" Value="Transparent"/>
+                                        </ColorAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </TextBlock.Triggers>
+                        <TextBlock.Background>
+                            <SolidColorBrush Color="Transparent"/>
+                        </TextBlock.Background>
+                    </TextBlock>
+                </Border>
+            </DockPanel>
+        </Border>
+
+        <!-- 5-TAB WORKSPACE -->
+        <TabControl Margin="10" Background="Transparent" BorderThickness="0">
+
+            <!-- TAB 1: DASHBOARD (8-Station Monitor + Active Cycle Block Stepper) -->
+            <TabItem Header="1. Dashboard">
+                <Grid Margin="4,8,4,4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Station Monitor Table -->
+                    <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock Text="Giám Sát Trạm (Station Monitor)" Style="{StaticResource SectionTitle}"/>
+                        <Border Style="{StaticResource CardBorder}">
+                            <DataGrid ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}"
+                                      AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="All" RowHeight="28">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="PLC" Binding="{Binding PlcId}" Width="80"/>
+                                    <DataGridTextColumn Header="Station" Binding="{Binding StationId}" Width="75" FontWeight="Bold"/>
+                                    <DataGridTextColumn Header="Station Name" Binding="{Binding StationName}" Width="125"/>
+                                    <DataGridTextColumn Header="PLC_MissionRequest" Binding="{Binding MissionRequestDisplay}" Width="135"/>
+                                    <DataGridTextColumn Header="PLC_ReadyTransfer" Binding="{Binding ReadyTransferDisplay}" CellStyle="{StaticResource YellowPlcReadyCellStyle}" Width="125"/>
+                                    <DataGridTextColumn Header="PLC_MissionCompleted" Binding="{Binding MissionCompletedDisplay}" CellStyle="{StaticResource YellowPlcCompletedCellStyle}" Width="140"/>
+                                    <DataGridTextColumn Header="AGV_Transfer" Binding="{Binding AgvTransferDisplay}" Width="110"/>
+                                    <DataGridTextColumn Header="Mission_Feedback" Binding="{Binding MissionFeedbackDisplay}" Width="125"/>
+                                    <DataGridCheckBoxColumn Header="Recovery" Binding="{Binding RequiresRecovery}" Width="70"/>
+                                    <DataGridTextColumn Header="HandshakeState" Binding="{Binding HandshakeState}" CellStyle="{StaticResource YellowAgvCellStyle}" Width="140" FontWeight="Bold"/>
+                                    <DataGridTextColumn Header="Updated" Binding="{Binding LastUpdatedDisplay}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Active Cycle Block Stepper (Newest on top, disappears when Idle) -->
+                    <Grid Grid.Row="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="Chu Trình Đang Hoạt Động" Style="{StaticResource SectionTitle}"/>
+                        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Background="#0F172A">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding ActiveCycleBlocks}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#111827" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                                                <StackPanel>
+                                                    <DockPanel Margin="0,0,0,8">
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                            <Button Content="Hủy &amp; Reset (0/0)"
+                                                                    Visibility="{Binding ShowResetAction, Converter={StaticResource BoolToVis}}"
+                                                                    Command="{Binding ResetCommand}"
+                                                                    Background="#DC2626" Foreground="White" FontWeight="Bold"
+                                                                    Padding="8,2" Margin="0,0,10,0" BorderThickness="0" Cursor="Hand"/>
+                                                            <TextBlock Text="{Binding SubHeaderText}" Foreground="#93C5FD" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding HeaderText}" Foreground="White" FontWeight="Bold" FontSize="13.5" VerticalAlignment="Center"/>
+                                                    </DockPanel>
+                                                    <ItemsControl ItemsSource="{Binding Stages}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel Orientation="Horizontal"/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Button Content="{Binding Title}"
+                                                                        Style="{StaticResource CycleStepBlockBtnStyle}"
+                                                                        Command="{Binding ClickCommand}"/>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Inline Manual Task Prompt Overlay (opens when clicking blinking '1. Tạo Task' block) -->
+                        <Border Grid.Row="1" Background="#CC0F172A" CornerRadius="6"
+                                Visibility="{Binding IsManualTaskPromptVisible, Converter={StaticResource BoolToVis}}">
+                            <Border Background="White" BorderBrush="#2563EB" BorderThickness="2" CornerRadius="8"
+                                    Padding="16" Width="460" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding PromptStationHeader, StringFormat=Tạo Task Thủ Công - {0}}"
+                                               FontSize="15" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,10"/>
+                                    <UniformGrid Columns="2" Margin="0,0,0,12">
+                                        <TextBlock Text="TaskTemplate:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding PromptTaskTemplate}" Margin="0,3"/>
+                                        <TextBlock Text="PositionCodePath (vd E2,E1):" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding PromptPositionCodePath}" Margin="0,3"/>
+                                        <TextBlock Text="Trạm Drop (địa chỉ PLC):" VerticalAlignment="Center"/>
+                                        <ComboBox ItemsSource="{Binding PromptDropStationOptions}" SelectedItem="{Binding PromptSelectedDropStationKey}" Margin="0,3"/>
+                                        <TextBlock Text="AGV Code (tùy chọn):" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding PromptAgvCode}" Margin="0,3"/>
+                                        <TextBlock Text="Rack Code (tùy chọn):" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding PromptRackCode}" Margin="0,3"/>
+                                    </UniformGrid>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Content="Hủy" Style="{StaticResource SecondaryBtn}" Command="{Binding CancelManualPromptCommand}"/>
+                                        <Button Content="Gửi Task Đến RCS" Style="{StaticResource ActionBtn}" Command="{Binding ConfirmManualPromptCommand}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 2: PLC & IO MONITOR (Gộp Tab 2 + Tab 4) -->
+            <TabItem Header="2. PLC &amp; IO Monitor">
+                <Grid Margin="4,8,4,4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- PLC Independent Connections -->
+                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="Kết Nối PLC (EF-G &amp; A2)" Style="{StaticResource SectionTitle}"/>
+                            <DataGrid ItemsSource="{Binding PlcCards}" SelectedItem="{Binding SelectedPlcCard}"
+                                      AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="All" RowHeight="34">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="PLC ID" Binding="{Binding PlcId}" Width="80" FontWeight="Bold"/>
+                                    <DataGridTextColumn Header="Name" Binding="{Binding PlcName}" Width="125"/>
+                                    <DataGridTextColumn Header="Endpoint" Binding="{Binding EndpointDisplay}" Width="220" FontFamily="Consolas"/>
+                                    <DataGridTextColumn Header="State" Binding="{Binding ConnectionState}" Width="130" FontWeight="Bold"/>
+                                    <DataGridTextColumn Header="Polling" Binding="{Binding PollingDisplay}" Width="105"/>
+                                    <DataGridTextColumn Header="Poll(ms)" Binding="{Binding LastPollDurationMs}" Width="70"/>
+                                    <DataGridTextColumn Header="Errors" Binding="{Binding ConsecutiveErrors}" Width="60"/>
+                                    <DataGridTemplateColumn Header="Actions" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Content="Connect" Padding="8,3" Margin="2"
+                                                            Command="{Binding DataContext.ConnectPlcCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding PlcId}"/>
+                                                    <Button Content="Disconnect" Padding="8,3" Margin="2"
+                                                            Command="{Binding DataContext.DisconnectPlcCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding PlcId}"/>
+                                                    <Button Content="Start Poll" Padding="8,3" Margin="2"
+                                                            Command="{Binding DataContext.StartPlcPollingCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding PlcId}"/>
+                                                    <Button Content="Stop Poll" Padding="8,3" Margin="2"
+                                                            Command="{Binding DataContext.StopPlcPollingCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding PlcId}"/>
+                                                    <Button Content="Poll Once" Padding="8,3" Margin="2"
+                                                            Command="{Binding DataContext.PollPlcOnceCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding PlcId}"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- IO Filters -->
+                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="PLC:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                            <ComboBox Width="105" ItemsSource="{Binding FilterPlcOptions}" SelectedItem="{Binding IoFilterPlcId}" Margin="0,0,12,0"/>
+                            <TextBlock Text="Station:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                            <ComboBox Width="95" ItemsSource="{Binding FilterStationOptions}" SelectedItem="{Binding IoFilterStationId}" Margin="0,0,12,0"/>
+                            <TextBlock Text="Direction:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                            <ComboBox Width="125" ItemsSource="{Binding FilterDirectionOptions}" SelectedItem="{Binding IoFilterDirection}" Margin="0,0,12,0"/>
+                            <TextBlock Text="Search:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                            <TextBox Width="220" Text="{Binding IoSearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 40-Row IO Grid -->
+                    <Border Grid.Row="2" Style="{StaticResource CardBorder}" Margin="0,0,0,8">
+                        <DataGrid ItemsSource="{Binding IoPointsView}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="All" RowHeight="25">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="PLC" Binding="{Binding PlcId}" Width="80"/>
+                                <DataGridTextColumn Header="Station" Binding="{Binding StationId}" Width="70" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="SignalName" Binding="{Binding SignalName}" Width="160"/>
+                                <DataGridTextColumn Header="Address" Binding="{Binding Address}" Width="70" FontFamily="Consolas"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding DataType}" Width="55"/>
+                                <DataGridTextColumn Header="Direction" Binding="{Binding Direction}" Width="110"/>
+                                <DataGridTextColumn Header="Value" Binding="{Binding CurrentValue}" Width="65" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="Decoded Meaning" Binding="{Binding DecodedMeaning}" Width="220"/>
+                                <DataGridTextColumn Header="Value Context" Binding="{Binding ValueContext}" Width="*"/>
+                                <DataGridTextColumn Header="Changed" Binding="{Binding LastChangedDisplay}" Width="85"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+
+                    <!-- Controlled Manual Read / Write -->
+                    <Border Grid.Row="3" Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBlock DockPanel.Dock="Right" Text="Real Mode Write = LOCKED (Safety Policy)"
+                                           Foreground="#DC2626" FontWeight="Bold" Visibility="{Binding IsRealWriteLocked, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Text="Controlled Manual Read / Write (Diagnostic)" Style="{StaticResource SectionTitle}" Margin="0"/>
+                            </DockPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock Text="PLC:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <ComboBox Width="105" ItemsSource="{Binding ManualPlcOptions}" SelectedItem="{Binding ManualPlcId}" Margin="0,0,10,0"/>
+                                <TextBlock Text="Device:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <ComboBox Width="55" ItemsSource="{Binding ManualDeviceTypes}" SelectedItem="{Binding ManualDeviceType}" Margin="0,0,8,0"/>
+                                <TextBlock Text="Start:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBox Width="65" Text="{Binding ManualStartAddress}" Margin="0,0,8,0"/>
+                                <TextBlock Text="Count:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBox Width="45" Text="{Binding ManualReadCount}" Margin="0,0,8,0"/>
+                                <Button Content="Manual Read" Style="{StaticResource ActionBtn}" Command="{Binding ManualReadCommand}"/>
+                                <TextBlock Text="{Binding ManualReadOutput}" VerticalAlignment="Center" FontFamily="Consolas" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Write D-Addr:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBox Width="65" Text="{Binding ManualWriteAddress}" Margin="0,0,8,0" IsEnabled="{Binding CanWriteManualWord}"/>
+                                <TextBlock Text="INT16:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBox Width="65" Text="{Binding ManualWriteValue}" Margin="0,0,8,0" IsEnabled="{Binding CanWriteManualWord}"/>
+                                <Button Content="Manual Write (Controlled)" Style="{StaticResource DangerBtn}"
+                                        Command="{Binding ManualWriteCommand}" IsEnabled="{Binding CanWriteManualWord}"/>
+                                <TextBlock Text="{Binding ManualWriteOutput}" VerticalAlignment="Center" FontFamily="Consolas" Foreground="#991B1B" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 3: CONTROL, HANDSHAKE & RCS CONFIG (Gộp Tab 3 Control + Tab 5 + Tab 6) -->
+            <TabItem Header="3. Control, Handshake &amp; RCS">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,4">
+                    <StackPanel>
+                        <!-- GROUP A: Callback & RCS Connection -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="75"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Callback:" FontWeight="Bold" Foreground="#1E40AF" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CallbackListeningUrl}" FontFamily="Consolas" VerticalAlignment="Center" Margin="0,0,12,8"/>
+                                <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button Content="Start Callback Listener" Width="145" Style="{StaticResource ActionBtn}" Command="{Binding StartCallbackListenerCommand}"/>
+                                    <Button Content="Stop Callback Listener" Width="145" Margin="0" Style="{StaticResource SecondaryBtn}" Command="{Binding StopCallbackListenerCommand}"/>
+                                </StackPanel>
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="RCS:" FontWeight="Bold" Foreground="#1E40AF" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RcsEndpointUrl}" FontFamily="Consolas" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal">
+                                    <Button Content="Ping RCS" Width="145" Style="{StaticResource ActionBtn}" Command="{Binding PingRcsCommand}"/>
+                                    <Button Content="Query RCS" Width="145" Margin="0" Style="{StaticResource SecondaryBtn}" Command="{Binding RealRcsQueryCommand}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- GROUP A2: Bind / Unbind Rack (bindPodAndBerth) -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="Bind / Unbind Rack (bindPodAndBerth)" Style="{StaticResource SectionTitle}"/>
+                                <WrapPanel Margin="0,0,0,4">
+                                    <TextBlock Text="PodCode (Rack):" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBox Width="120" Text="{Binding BindPodCode}" Margin="0,0,12,0"/>
+                                    <TextBlock Text="PositionCode:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBox Width="120" Text="{Binding BindPositionCode}" Margin="0,0,12,0"/>
+                                    <Button Content="Bind Rack (1)" Style="{StaticResource ActionBtn}" Command="{Binding BindRackCommand}"/>
+                                    <Button Content="Unbind Rack (0)" Style="{StaticResource SecondaryBtn}" Command="{Binding UnbindRackCommand}"/>
+                                    <TextBlock Text="{Binding BindRackOutput}" VerticalAlignment="Center" FontFamily="Consolas" Foreground="#1E293B" Margin="8,0,0,0"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- GROUP B: Real Mode Controlled Task Test -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8" Visibility="{Binding IsRealMode, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Test 1 Task Thật (Real Mode)" Style="{StaticResource SectionTitle}" Foreground="#991B1B"/>
+                                <WrapPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Template:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBox Width="105" Text="{Binding RealTestTaskTemplate}" Margin="0,0,10,0"/>
+                                    <TextBlock Text="RunPoint (PositionCodePath):" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBox Width="140" Text="{Binding RealTestRunPoint}" Margin="0,0,10,0"/>
+                                    <TextBlock Text="AGV:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBox Width="70" Text="{Binding RealTestAgvCode}" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Rack:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBox Width="80" Text="{Binding RealTestRackCode}" Margin="0,0,10,0"/>
+                                    <TextBlock Text="RCS Task ID:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBox Width="170" Text="{Binding RealLastRcsTaskId}" FontFamily="Consolas"/>
+                                </WrapPanel>
+                                <WrapPanel Margin="0,0,0,4">
+                                    <Button Content="Create 1 Real Task (Confirm)" Style="{StaticResource DangerBtn}" Command="{Binding RealCreateControlledTaskCommand}"/>
+                                    <Button Content="Continue Real Task (Confirm)" Style="{StaticResource DangerBtn}" Command="{Binding RealContinueControlledTaskCommand}"/>
+                                    <Button Content="Cancel Real Task (Confirm)" Style="{StaticResource SecondaryBtn}" Command="{Binding RealCancelControlledTaskCommand}"/>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding RealRcsQueryOutput}" FontFamily="Consolas" FontSize="11.5" Foreground="#1E293B" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- GROUP C: Simulation Control (Visible in Simulation Mode) -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8" Visibility="{Binding IsSimulationMode, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Simulation Control (PLC IO + RCS Simulator + Fault Injection)" Style="{StaticResource SectionTitle}"/>
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Button Content="Pick Req (D15x0=1)" Style="{StaticResource ActionBtn}" Margin="0,0,6,4" Command="{Binding SimInjectPickRequestCommand}"/>
+                                    <Button Content="Drop Req (D15x0=2)" Style="{StaticResource ActionBtn}" Margin="0,0,6,4" Command="{Binding SimInjectDropRequestCommand}"/>
+                                    <Button Content="Ready Pick (D15x1=1)" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,4" Command="{Binding SimInjectReadyPickCommand}"/>
+                                    <Button Content="PLC Done OK (D15x2=2)" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,4" Command="{Binding SimInjectCompletedSuccessCommand}"/>
+                                    <Button Content="PLC Eval Fail (D15x2=1)" Style="{StaticResource DangerBtn}" Margin="0,0,6,4" Command="{Binding SimInjectCompletedFailCommand}"/>
+                                    <Button Content="Reset Station 0" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,4" Command="{Binding SimClearStationCommand}"/>
+                                </WrapPanel>
+                                <WrapPanel Margin="0,0,0,4">
+                                    <Button Content="1. Sim AGV Assigned" Style="{StaticResource ActionBtn}" Margin="0,0,6,4" Command="{Binding SimRcsAssignAgvCommand}"/>
+                                    <Button Content="2. Sim AGV Arrived" Style="{StaticResource ActionBtn}" Margin="0,0,6,4" Command="{Binding SimRcsAgvArrivedCommand}"/>
+                                    <Button Content="3. Sim Transfer" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,4" Command="{Binding SimRcsPerformTransferCommand}"/>
+                                    <Button Content="4. Sim Leaves Station" Style="{StaticResource ActionBtn}" Margin="0,0,6,4" Command="{Binding SimRcsAgvLeavesStationCommand}"/>
+                                    <Button Content="5a. Done (NO Exit)" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,4" Command="{Binding SimRcsCompleteNoExitCommand}"/>
+                                    <Button Content="5b. Done (+Exit)" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,4" Command="{Binding SimRcsCompleteWithExitCommand}"/>
+                                    <Button Content="Sim Fail" Style="{StaticResource DangerBtn}" Margin="0,0,6,4" Command="{Binding SimRcsFailTaskCommand}"/>
+                                    <Button Content="Duplicate CB" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,4" Command="{Binding SimEmitDuplicateCallbackCommand}"/>
+                                    <Button Content="OutOfOrder CB" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,4" Command="{Binding SimEmitOutOfOrderCallbackCommand}"/>
+                                    <Button Content="Unmatched CB" Style="{StaticResource SecondaryBtn}" Margin="0,0,6,4" Command="{Binding SimEmitUnmatchedCallbackCommand}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- GROUP D: Handshake State Machine & Unfinished SQLite Sessions -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <TextBlock Text="{Binding SelectedStation.DisplayKey, StringFormat=Trạm ({0}): }" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,6,0"/>
+                                        <Button Content="Operator Reset (0/0)" Style="{StaticResource DangerBtn}" Command="{Binding OperatorResetStationCommand}"/>
+                                        <Button Content="Clear Active Session" Style="{StaticResource SecondaryBtn}" Command="{Binding RealClearActiveSessionCommand}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="8-Station Handshake State Machine &amp; SQLite Active Sessions" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <DataGrid ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}"
+                                          AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="240"
+                                          HeadersVisibility="Column" GridLinesVisibility="All" RowHeight="25" Margin="0,0,0,8">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="PLC" Binding="{Binding PlcId}" Width="70"/>
+                                        <DataGridTextColumn Header="Station" Binding="{Binding StationId}" Width="65" FontWeight="Bold"/>
+                                        <DataGridTextColumn Header="HandshakeState" Binding="{Binding HandshakeState}" Width="135" FontWeight="Bold"/>
+                                        <DataGridTextColumn Header="SubStage" Binding="{Binding CurrentSubStage}" Width="130"/>
+                                        <DataGridTextColumn Header="Trigger" Binding="{Binding TriggerStatus}" Width="105"/>
+                                        <DataGridTextColumn Header="TaskSessionId" Binding="{Binding ActiveTaskSessionId}" Width="115" FontFamily="Consolas"/>
+                                        <DataGridTextColumn Header="RCS Task ID" Binding="{Binding ActiveRcsTaskId}" Width="135" FontFamily="Consolas"/>
+                                        <DataGridTextColumn Header="AGV" Binding="{Binding AssignedAgvCode}" Width="65"/>
+                                        <DataGridCheckBoxColumn Header="Exit" Binding="{Binding HasExitEvidence}" Width="45"/>
+                                        <DataGridCheckBoxColumn Header="Fault" Binding="{Binding FaultLatched}" Width="45"/>
+                                        <DataGridTextColumn Header="Detail" Binding="{Binding LastDetail}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock Text="SQLite Active Sessions (Unfinished)" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,4"/>
+                                <DataGrid ItemsSource="{Binding UnfinishedSessions}" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False"
+                                          MinHeight="110" MaxHeight="160" HeadersVisibility="Column" GridLinesVisibility="All" RowHeight="24"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- GROUP E: RCS Connection, MapShortName, Pick/Drop & 8 Station RunPoints -->
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock Text="Cấu Hình RCS Connection, Callback, Pick/Drop &amp; 8 Station RunPoints" Style="{StaticResource SectionTitle}"/>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <UniformGrid Grid.Column="0" Columns="2" Margin="0,0,10,0">
+                                        <TextBlock Text="RCS Host:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding RcsHost}" Margin="0,2"/>
+                                        <TextBlock Text="RCS Port:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding RcsPort}" Margin="0,2"/>
+                                        <TextBlock Text="ClientCode:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding RcsClientCode}" Margin="0,2"/>
+                                        <TextBlock Text="TokenCode:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding RcsTokenCode}" Margin="0,2"/>
+                                        <TextBlock Text="MapCode:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding RcsMapCode}" Margin="0,2"/>
+                                        <TextBlock Text="MapShortName:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding RcsMapShortName}" Margin="0,2"/>
+                                    </UniformGrid>
+                                    <UniformGrid Grid.Column="1" Columns="2" Margin="0,0,10,0">
+                                        <TextBlock Text="Bind LAN IP:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding CallbackBindLanIp}" Margin="0,2"/>
+                                        <TextBlock Text="Callback Port:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding CallbackPort}" Margin="0,2"/>
+                                        <TextBlock Text="Callback Path:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding CallbackPath}" Margin="0,2"/>
+                                        <TextBlock Text="Timeout ms:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding RcsTimeoutMs}" Margin="0,2"/>
+                                        <TextBlock Text="Template:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding SharedTaskTemplate}" IsReadOnly="True" Background="#F1F5F9" Margin="0,2"/>
+                                    </UniformGrid>
+                                    <UniformGrid Grid.Column="2" Columns="2">
+                                        <TextBlock Text="Pick TaskNo:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding PickTaskNo}" Margin="0,2"/>
+                                        <TextBlock Text="Pick AgvCode:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding PickAgvCode}" Margin="0,2"/>
+                                        <TextBlock Text="Pick RackCode:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding PickRackCode}" Margin="0,2"/>
+                                        <TextBlock Text="Drop TaskNo:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding DropTaskNo}" Margin="0,2"/>
+                                        <TextBlock Text="Drop AgvCode:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding DropAgvCode}" Margin="0,2"/>
+                                        <TextBlock Text="Drop RackCode:" VerticalAlignment="Center"/>
+                                        <TextBox Text="{Binding DropRackCode}" Margin="0,2"/>
+                                    </UniformGrid>
+                                </Grid>
+
+                                <DataGrid ItemsSource="{Binding StationRunPoints}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                          HeadersVisibility="Column" GridLinesVisibility="All" RowHeight="26" Margin="0,0,0,8">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="PLC ID" Binding="{Binding PlcId}" Width="110" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Station ID" Binding="{Binding StationId}" Width="110" IsReadOnly="True" FontWeight="Bold"/>
+                                        <DataGridTextColumn Header="Mã Điểm Bản Đồ RCS (Auto &amp; Manual)" Binding="{Binding MapPositionCode}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Save RcsTaskConfig.json" Style="{StaticResource ActionBtn}" Command="{Binding SaveRcsConfigCommand}"/>
+                                    <Button Content="Reload RcsTaskConfig.json" Style="{StaticResource SecondaryBtn}" Command="{Binding ReloadRcsConfigCommand}"/>
+                                    <TextBlock Text="{Binding ConfigStatusMessage}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 4: EVENT LOG -->
+            <TabItem Header="4. Event Log">
+                <Grid Margin="4,8,4,4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,8">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Clear View" Style="{StaticResource SecondaryBtn}" Command="{Binding ClearEventViewCommand}"/>
+                                <Button Content="Open Log Folder" Style="{StaticResource ActionBtn}" Command="{Binding OpenLogFolderCommand}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Level:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <ComboBox Width="100" ItemsSource="{Binding FilterLogLevelOptions}" SelectedItem="{Binding LogFilterLevel}" Margin="0,0,12,0"/>
+                                <TextBlock Text="PLC:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <ComboBox Width="110" ItemsSource="{Binding FilterPlcOptions}" SelectedItem="{Binding LogFilterPlcId}" Margin="0,0,12,0"/>
+                                <TextBlock Text="Search:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBox Width="220" Text="{Binding LogSearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Row="1" Style="{StaticResource CardBorder}">
+                        <DataGrid ItemsSource="{Binding EventLogsView}" AutoGenerateColumns="False" IsReadOnly="True"
+                                  CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="25">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Time" Binding="{Binding TimestampLocal, StringFormat=HH:mm:ss.fff}" Width="90"/>
+                                <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="65"/>
+                                <DataGridTextColumn Header="Mode" Binding="{Binding OperationMode}" Width="80"/>
+                                <DataGridTextColumn Header="EventType" Binding="{Binding EventType}" Width="160"/>
+                                <DataGridTextColumn Header="PLC" Binding="{Binding PlcId}" Width="75"/>
+                                <DataGridTextColumn Header="Station" Binding="{Binding StationId}" Width="65"/>
+                                <DataGridTextColumn Header="TaskSessionId" Binding="{Binding TaskSessionId}" Width="105" FontFamily="Consolas"/>
+                                <DataGridTextColumn Header="TaskNo" Binding="{Binding TaskNo}" Width="75"/>
+                                <DataGridTextColumn Header="RcsTaskId" Binding="{Binding RcsTaskId}" Width="125" FontFamily="Consolas"/>
+                                <DataGridTextColumn Header="Signal" Binding="{Binding SignalName}" Width="115"/>
+                                <DataGridTextColumn Header="Old" Binding="{Binding OldValue}" Width="50"/>
+                                <DataGridTextColumn Header="New" Binding="{Binding NewValue}" Width="50"/>
+                                <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="90"/>
+                                <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 5: DIAGNOSTICS & CONFIG -->
+            <TabItem Header="5. Diagnostics &amp; Config">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,8,4,4">
+                <StackPanel>
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Quyền An Toàn Vận Hành (Real Mode)" Style="{StaticResource SectionTitle}" Foreground="#991B1B"/>
+                            <WrapPanel>
+                                <CheckBox Content="1. PLC Read" IsChecked="{Binding AllowRealPlcRead}" Margin="0,0,14,4"/>
+                                <CheckBox Content="2. PLC Write (Gate 5.5)" IsChecked="{Binding AllowRealPlcWrite}" Margin="0,0,14,4"/>
+                                <CheckBox Content="3. RCS Query" IsChecked="{Binding AllowRealRcsQuery}" Margin="0,0,14,4"/>
+                                <CheckBox Content="4. RCS Create Task" IsChecked="{Binding AllowRealRcsCreateTask}" Margin="0,0,14,4"/>
+                                <CheckBox Content="5. RCS Continue Task" IsChecked="{Binding AllowRealRcsContinueTask}" Margin="0,0,14,4"/>
+                                <CheckBox Content="6. RCS Cancel Task" IsChecked="{Binding AllowRealRcsCancelTask}" Margin="0,0,14,4"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="SQLite Persistent Storage Health" Style="{StaticResource SectionTitle}"/>
+                            <UniformGrid Columns="2" Margin="0,0,0,8">
+                                <TextBlock Text="Database Path:" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding DatabasePath}" FontFamily="Consolas"/>
+                                <TextBlock Text="Journal Mode:" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding SqliteJournalMode}" FontWeight="Bold" Foreground="#16A34A"/>
+                                <TextBlock Text="Integrity Check:" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding SqliteIntegrityStatus}" FontWeight="Bold"/>
+                                <TextBlock Text="Unfinished Sessions:" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding UnfinishedSessionCount}"/>
+                                <TextBlock Text="Last Backup File:" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding LastBackupPath}" FontFamily="Consolas"/>
+                            </UniformGrid>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Refresh Diagnostics" Style="{StaticResource SecondaryBtn}" Command="{Binding RefreshDiagnosticsCommand}"/>
+                                <Button Content="Run Integrity Check" Style="{StaticResource ActionBtn}" Command="{Binding RunIntegrityCheckCommand}"/>
+                                <Button Content="Create SQLite Backup" Style="{StaticResource ActionBtn}" Command="{Binding BackupDatabaseCommand}"/>
+                                <TextBlock Text="{Binding DiagnosticsStatusMessage}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="External Configuration Files (PlcIoConfig.xlsx &amp; RcsTaskConfig.json)" Style="{StaticResource SectionTitle}"/>
+                            <UniformGrid Columns="2" Margin="0,0,0,8">
+                                <TextBlock Text="PlcIoConfig.xlsx:" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding ExcelConfigPath}" FontFamily="Consolas"/>
+                                <TextBlock Text="RcsTaskConfig.json:" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding RcsConfigPath}" FontFamily="Consolas"/>
+                                <TextBlock Text="Loaded Counts:" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding LoadedIoMappingCount, StringFormat=IO Mappings: {0} (8 Stations / 2 PLCs)}"/>
+                            </UniformGrid>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Reload PlcIoConfig.xlsx" Style="{StaticResource ActionBtn}" Command="{Binding ReloadExcelConfigCommand}"/>
+                                <Button Content="Generate Sample Excel (Backup Existing)" Style="{StaticResource SecondaryBtn}" Command="{Binding GenerateSampleExcelConfigCommand}"/>
+                                <Button Content="Open Config Folder" Style="{StaticResource SecondaryBtn}" Command="{Binding OpenConfigFolderCommand}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding ConfigStatusMessage}" Margin="0,8,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>
