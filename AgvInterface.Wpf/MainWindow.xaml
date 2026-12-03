@@ -359,7 +359,21 @@
                                 <ItemsControl ItemsSource="{Binding ActiveCycleBlocks}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="#111827" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                                            <Border CornerRadius="6" Padding="10" Margin="0,0,0,8" BorderThickness="1.5">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#99111827"/>
+                                                        <Setter Property="BorderBrush" Value="#38BDF8"/>
+                                                        <Setter Property="Opacity" Value="0.80"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsQueuedWaiting}" Value="True">
+                                                                <Setter Property="Background" Value="#1E293B"/>
+                                                                <Setter Property="BorderBrush" Value="#F59E0B"/>
+                                                                <Setter Property="Opacity" Value="1.0"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
                                                 <StackPanel>
                                                     <DockPanel Margin="0,0,0,8">
                                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -368,7 +382,18 @@
                                                                     Command="{Binding ResetCommand}"
                                                                     Background="#DC2626" Foreground="White" FontWeight="Bold"
                                                                     Padding="8,2" Margin="0,0,10,0" BorderThickness="0" Cursor="Hand"/>
-                                                            <TextBlock Text="{Binding SubHeaderText}" Foreground="#93C5FD" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding SubHeaderText}" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="#93C5FD"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsQueuedWaiting}" Value="True">
+                                                                                <Setter Property="Foreground" Value="#FDE047"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
                                                         </StackPanel>
                                                         <TextBlock Text="{Binding HeaderText}" Foreground="White" FontWeight="Bold" FontSize="13.5" VerticalAlignment="Center"/>
                                                     </DockPanel>

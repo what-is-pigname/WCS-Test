@@ -829,6 +829,7 @@ namespace AgvInterface.Wpf.ViewModels
         private string _headerText;
         private string _subHeaderText;
         private bool _showResetAction;
+        private bool _isQueuedWaiting;
         private DateTime _lastActivityLocal;
 
         public string PlcId { get; set; }
@@ -840,6 +841,12 @@ namespace AgvInterface.Wpf.ViewModels
         {
             get { return _showResetAction; }
             set { SetProperty(ref _showResetAction, value); }
+        }
+
+        public bool IsQueuedWaiting
+        {
+            get { return _isQueuedWaiting; }
+            set { SetProperty(ref _isQueuedWaiting, value); }
         }
 
         public string HeaderText
@@ -897,27 +904,45 @@ namespace AgvInterface.Wpf.ViewModels
             if (row == null) return;
 
             LastActivityLocal = DateTime.Now;
+            bool queued = row.HandshakeState == HandshakeState.Idle && !row.HasPendingManualCreate;
+            IsQueuedWaiting = queued;
+
             string opLabel = row.MissionRequest == 1 ? "PICK" : (row.MissionRequest == 2 ? "DROP" : (row.AgvTransfer == 4 || row.AgvTransfer == 6 ? "DROP" : "TASK"));
-            if (row.IsDualPhase && !row.IsDropPhase && !string.IsNullOrWhiteSpace(row.PairedDropStationId))
+            if (queued)
+            {
+                HeaderText = string.Format("{0} / {1}  [{2} - SẮP CHẠY]", PlcId, StationId, opLabel);
+                SubHeaderText = string.IsNullOrWhiteSpace(row.LastDetail) ? "Đang chờ ghép cặp / chờ AGV..." : row.LastDetail;
+            }
+            else if (row.IsDualPhase && !row.IsDropPhase && !string.IsNullOrWhiteSpace(row.PairedDropStationId))
             {
                 HeaderText = string.Format("{0} / {1} -> {2}  [PICK & DROP - PHA 1]", PlcId, StationId, row.PairedDropStationId);
+                SubHeaderText = row.HasPendingManualCreate
+                    ? "Chờ bấm khối [1. Tạo Task] để gửi lệnh tới RCS"
+                    : string.Format("RCS: {0}  |  AGV: {1}  |  {2}",
+                        string.IsNullOrWhiteSpace(row.ActiveRcsTaskId) ? "-" : row.ActiveRcsTaskId,
+                        string.IsNullOrWhiteSpace(row.AssignedAgvCode) ? "-" : row.AssignedAgvCode,
+                        row.HandshakeState);
             }
             else if (row.IsDualPhase && row.IsDropPhase)
             {
                 HeaderText = string.Format("{0} / {1}  [PICK & DROP - PHA 2 (DROP)]", PlcId, StationId);
+                SubHeaderText = string.Format("RCS: {0}  |  AGV: {1}  |  {2}",
+                    string.IsNullOrWhiteSpace(row.ActiveRcsTaskId) ? "-" : row.ActiveRcsTaskId,
+                    string.IsNullOrWhiteSpace(row.AssignedAgvCode) ? "-" : row.AssignedAgvCode,
+                    row.HandshakeState);
             }
             else
             {
                 HeaderText = string.Format("{0} / {1}  [{2}]", PlcId, StationId, opLabel);
+                SubHeaderText = row.HasPendingManualCreate
+                    ? "Chờ bấm khối [1. Tạo Task] để gửi lệnh tới RCS"
+                    : string.Format("RCS: {0}  |  AGV: {1}  |  {2}",
+                        string.IsNullOrWhiteSpace(row.ActiveRcsTaskId) ? "-" : row.ActiveRcsTaskId,
+                        string.IsNullOrWhiteSpace(row.AssignedAgvCode) ? "-" : row.AssignedAgvCode,
+                        row.HandshakeState);
             }
-            SubHeaderText = row.HasPendingManualCreate
-                ? "Chờ bấm khối [1. Tạo Task] để gửi lệnh tới RCS"
-                : string.Format("RCS: {0}  |  AGV: {1}  |  {2}",
-                    string.IsNullOrWhiteSpace(row.ActiveRcsTaskId) ? "-" : row.ActiveRcsTaskId,
-                    string.IsNullOrWhiteSpace(row.AssignedAgvCode) ? "-" : row.AssignedAgvCode,
-                    row.HandshakeState);
 
-            int activeStep = row.HasPendingManualCreate ? 1 : ResolveActiveStep(row);
+            int activeStep = queued ? 0 : (row.HasPendingManualCreate ? 1 : ResolveActiveStep(row));
             bool isFault = row.HandshakeState == HandshakeState.ErrorFaulted || row.HandshakeState == HandshakeState.RecoveryRequired;
             ShowResetAction = isFault;
 

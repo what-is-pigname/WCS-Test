@@ -1308,7 +1308,12 @@ namespace AgvInterface.Wpf.ViewModels
                 string.Equals(b.PlcId, row.PlcId, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(b.StationId, row.StationId, StringComparison.OrdinalIgnoreCase));
 
-            if (row.HandshakeState == HandshakeState.Idle && !row.HasPendingManualCreate)
+            bool isAutoQueued = row.HandshakeState == HandshakeState.Idle &&
+                                !row.HasPendingManualCreate &&
+                                !string.IsNullOrWhiteSpace(row.LastDetail) &&
+                                row.LastDetail.StartsWith("Auto: Đang chờ ", StringComparison.Ordinal);
+
+            if (row.HandshakeState == HandshakeState.Idle && !row.HasPendingManualCreate && !isAutoQueued)
             {
                 if (existing != null)
                 {
@@ -1326,15 +1331,25 @@ namespace AgvInterface.Wpf.ViewModels
                     TriggerStationFromBlock,
                     ResetStationFromBlock);
                 existing.UpdateFrom(row);
-                ActiveCycleBlocks.Insert(0, existing);
+                if (isAutoQueued)
+                {
+                    ActiveCycleBlocks.Add(existing);
+                }
+                else
+                {
+                    ActiveCycleBlocks.Insert(0, existing);
+                }
             }
             else
             {
                 existing.UpdateFrom(row);
-                int idx = ActiveCycleBlocks.IndexOf(existing);
-                if (idx > 0)
+                if (!existing.IsQueuedWaiting)
                 {
-                    ActiveCycleBlocks.Move(idx, 0);
+                    int idx = ActiveCycleBlocks.IndexOf(existing);
+                    if (idx > 0)
+                    {
+                        ActiveCycleBlocks.Move(idx, 0);
+                    }
                 }
             }
         }
